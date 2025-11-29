@@ -205,6 +205,7 @@ function setFlakeAttribute() {
                 ;;
             *)
                 local name="$USER"
+                local system="$(nix eval --raw --impure --expr 'builtins.currentSystem')"
                 # Check FQDN, long, and short hostnames; long first to preserve
                 # pre-existing behaviour in case both happen to be defined.
                 for n in "$USER@$(hostname -f)" "$USER@$(hostname)" "$USER@$(hostname -s)"; do
@@ -213,13 +214,18 @@ function setFlakeAttribute() {
                         if [[ -v VERBOSE ]]; then
                             echo "Using flake homeConfiguration for $name"
                         fi
+                    else
+                        if [[ "$(nix eval "$flake#homeConfigurations" --apply "x: x ? \"$system\" && x.\"$system\" ? \"$name\"")" == "true" ]]; then
+                          echo "Using flake homeConfiguration $system $name"
+                            FLAKE_ATTR="homeConfigurations.\"$system\".\"$name\""
+                        fi
                     fi
                 done
                 ;;
         esac
-        export FLAKE_CONFIG_URI="$flake#homeConfigurations.\"$(printf %s "$name" | jq -sRr @uri)\""
+        export FLAKE_CONFIG_URI="$flake#homeConfigurations.\"$system\".\"$(printf %s "$name" | jq -sRr @uri)\""
         export FLAKE_PATH="$flake"
-        export FLAKE_ATTR="homeConfigurations.\"$name\""
+        export FLAKE_ATTR="homeConfigurations.$system.\"$name\""
     fi
 }
 

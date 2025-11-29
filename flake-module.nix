@@ -15,7 +15,8 @@ in
   options = {
     flake = flake-parts-lib.mkSubmoduleOptions {
       homeConfigurations = mkOption {
-        type = types.lazyAttrsOf types.raw;
+        type = types.lazyAttrsOf
+          (types.either types.raw (types.lazyAttrsOf types.raw));
         default = { };
         description = ''
           Instantiated Home Manager configurations.
